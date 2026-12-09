@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Staff Payslip Dashboard</title>
+<style>
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --muted: #64748b;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: #eff6ff;
+  --success: #16a34a;
+  --success-bg: #dcfce7;
+  --danger: #dc2626;
+  --danger-bg: #fee2e2;
+  --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --radius: 8px;
+}
+
+body.dark {
+  --bg: #0f172a;
+  --surface: #1e293b;
+  --surface-alt: #334155;
+  --border: #334155;
+  --text: #f8fafc;
+  --muted: #94a3b8;
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+  --accent-soft: rgba(59, 130, 246, 0.15);
+  --success: #22c55e;
+  --success-bg: rgba(34, 197, 94, 0.15);
+  --danger: #ef4444;
+  --danger-bg: rgba(239, 68, 68, 0.15);
+  --shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.topbar {
+  height: 60px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  box-shadow: var(--shadow);
+}
+
+.topbar-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.college-name {
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.divider-dot { color: var(--muted); }
+.app-subtitle { font-size: 14px; color: var(--muted); font-weight: 500; white-space: nowrap; }
+.topbar-actions { display: flex; align-items: center; gap: 10px; }
+
+.shell { display: flex; min-height: calc(100vh - 60px); }
+
+.sidebar {
+  width: 240px;
+  flex-shrink: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sidebar-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  padding: 10px 10px 4px;
+  font-weight: 700;
+}
+
+.nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: 14px;
+  text-align: left;
+  transition: background 0.15s ease;
+}
+.nav-item:hover { background: var(--surface-alt); }
+.nav-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.nav-icon { font-size: 16px; width: 20px; text-align: center; flex-shrink: 0; }
+.nav-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.paid-badge {
+  margin-left: auto;
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.paid-badge.paid {
+  background: var(--success-bg);
+  color: var(--success);
+  border-color: var(--success);
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 14px 16px;
+}
+.stat-label { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.stat-value { font-size: 22px; font-weight: 700; margin-top: 4px; }
+.stat-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 16px;
+}
+
+.controls-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.period-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.period-picker label { font-size: 13px; font-weight: 600; color: var(--muted); }
+
+select, .search-input {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+}
+
+.dept-dropdown { position: relative; display: inline-block; }
+.dept-trigger {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dept-menu {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 220px;
+  max-height: 240px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 8px;
+  z-index: 30;
+}
+.dept-menu.open { display: block; }
+.dept-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.dept-option:hover { background: var(--surface-alt); }
+
+.action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+}
+
+.btn-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.btn {
+  background: var(--accent);
+  color: #ffffff;
+  border: none;
+  border-radius: var(--radius);
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+.btn:hover { background: var(--accent-hover); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-outline { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+.btn-outline:hover { background: var(--surface-alt); }
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+
+.search-input { min-width: 220px; flex: 1; max-width: 320px; }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th, td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+th {
+  background: var(--surface-alt);
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+tbody tr:hover { background: var(--surface-alt); }
+
+.meta-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.progress-card { display: none; }
+.progress-card.active { display: block; }
+.progress-track {
+  width: 100%;
+  height: 10px;
+  background: var(--surface-alt);
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 10px 0;
+}
+.progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+.failure-list { margin: 8px 0 0 18px; color: var(--danger); font-size: 13px; }
+tr.row-failed { background: var(--danger-bg); }
+tr.row-failed td:first-child { border-left: 4px solid var(--danger); }
+.fail-badge {
+  color: var(--danger);
+  font-weight: 700;
+  margin-left: 6px;
+  cursor: help;
+}
+
+.toast-container {
+  position: fixed;
+  top: 72px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 60;
+}
+.toast {
+  min-width: 260px;
+  max-width: 380px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  font-size: 13.5px;
+  font-weight: 500;
+  border-left: 4px solid;
+}
+.toast.success { background: var(--success-bg); color: var(--success); border-color: var(--success); }
+.toast.error { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); }
+
+.overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  z-index: 45;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.overlay.active { display: flex; }
+
+.spinner-box, .modal-box {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.spinner-box { padding: 20px 26px; display: flex; align-items: center; gap: 12px; font-weight: 600; }
+.spinner {
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.modal-box { max-width: 460px; width: 100%; padding: 20px; }
+.modal-box h3 { margin: 0 0 10px; font-size: 17px; }
+.modal-body { font-size: 14px; white-space: pre-line; margin-bottom: 18px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+.health-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.health-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--muted);
+  display: inline-block;
+}
+.health-dot.ok { background: var(--success); }
+.health-dot.err { background: var(--danger); }
+.health-json {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12.5px;
+  overflow-x: auto;
+  max-height: 320px;
+  margin: 10px 0 16px;
+}
+.health-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.health-pill {
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.health-pill.ok { background: var(--success-bg); color: var(--success); }
+.health-pill.err { background: var(--danger-bg); color: var(--danger); }
+.template-textarea {
+  width: 100%;
+  min-height: 180px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  resize: vertical;
+  margin: 10px 0 12px;
+}
+
+.hidden { display: none !important; }
+
+@media (max-width: 800px) {
+  .sidebar { width: 64px; padding: 12px 8px; align-items: center; }
+  .sidebar-label, .nav-text { display: none; }
+  .nav-item { justify-content: center; padding: 10px; }
+  .app-subtitle, .divider-dot { display: none; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-title">
+    <span id="collegeName" class="college-name">Staff Payslip Mailer</span>
+    <span class="divider-dot">&bull;</span>
+    <span class="app-subtitle">Staff Payslip Dashboard</span>
+  </div>
+  <div class="topbar-actions">
+    <button id="healthBtn" class="btn btn-outline btn-sm health-btn" onclick="openHealthModal()" title="System Health">
+      <span id="healthDot" class="health-dot"></span>
+      <span>Health</span>
+    </button>
+    <button id="themeToggle" class="btn btn-outline btn-sm" onclick="toggleTheme()">Dark Mode</button>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="sidebar" aria-label="Dashboard navigation">
+    <div class="sidebar-label">Staff Views</div>
+    <button class="nav-item active" data-view="all" onclick="selectView('all', null, this)" title="All Staff">
+      <span class="nav-icon">&#128101;</span>
+      <span class="nav-text">All Staff</span>
+    </button>
+    <button class="nav-item" data-view="teaching" onclick="selectView('teaching', null, this)" title="Teaching">
+      <span class="nav-icon">&#127891;</span>
+      <span class="nav-text">Teaching</span>
+    </button>
+    <button class="nav-item" data-view="non-teaching" onclick="selectView('non-teaching', null, this)" title="Non-Teaching">
+      <span class="nav-icon">&#128188;</span>
+      <span class="nav-text">Non-Teaching</span>
+    </button>
+    <button class="nav-item" data-view="history" onclick="selectView('history', null, this)" title="History">
+      <span class="nav-icon">&#128337;</span>
+      <span class="nav-text">History</span>
+    </button>
+    <button class="nav-item" data-view="settings" onclick="selectView('settings', null, this)" title="Settings">
+      <span class="nav-icon">&#9881;</span>
+      <span class="nav-text">Settings</span>
+    </button>
+    <div class="sidebar-label">Departments</div>
+    <div id="deptNavList"></div>
+  </aside>
+
+  <main class="main">
+    <section class="stats-grid" aria-label="Staff statistics">
+      <div class="stat-card">
+        <div class="stat-label">Total Staff</div>
+        <div id="statTotal" class="stat-value">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Teaching</div>
+        <div id="statTeaching" class="stat-value">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Non-Teaching</div>
+        <div id="statNonTeaching" class="stat-value">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Departments</div>
+        <div id="statDepartments" class="stat-value">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Last send</div>
+        <div id="statLastSend" class="stat-value" style="font-size:15px;">&mdash;</div>
+        <div id="statLastSendSub" class="stat-sub">&nbsp;</div>
+      </div>
+      <div class="stat-card">
+        <div id="statPaidPeriod" class="stat-label">Paid Status</div>
+        <div id="statPaidDepts" class="stat-value" style="font-size:15px;">0/0 paid</div>
+        <div id="statPaidSub" class="stat-sub">&nbsp;</div>
+      </div>
+    </section>
+
+    <section id="controlsCard" class="card">
+      <div class="controls-top">
+        <div class="dept-dropdown" id="deptDropdown">
+          <button type="button" class="dept-trigger" onclick="toggleDeptMenu()">
+            <span id="deptTriggerLabel">Filter / Bulk Departments (All)</span>
+            <span>&#9662;</span>
+          </button>
+          <div id="deptMenu" class="dept-menu"></div>
+        </div>
+
+        <div class="period-picker">
+          <label for="monthSelect">Payslip Period:</label>
+          <select id="monthSelect" onchange="saveMonthYear()"></select>
+          <select id="yearSelect" onchange="saveMonthYear()"></select>
+        </div>
+
+        <input id="searchBox" class="search-input" type="search" placeholder="Search by name or email..." oninput="renderTable()">
+      </div>
+
+      <div class="action-bar">
+        <div class="btn-group">
+          <button id="sendSelectedBtn" class="btn" onclick="sendSelectedPayslips()">Send Payslip to Selected</button>
+          <button id="downloadZipBtn" class="btn btn-outline" onclick="downloadZipPayslips()">Download ZIP</button>
+          <button id="sendAllViewBtn" class="btn btn-outline" onclick="sendAllInViewPayslips()">Send to All in View</button>
+          <button id="clearHighlightsBtn" class="btn btn-outline btn-sm hidden" onclick="clearFailureHighlights()">Clear highlights</button>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="refreshAll()">Refresh DBF</button>
+      </div>
+    </section>
+
+    <section id="progressCard" class="card progress-card">
+      <div class="meta-bar">
+        <strong id="progressTitle">Bulk Payslip Job Running...</strong>
+        <span id="progressCounts">0 / 0</span>
+      </div>
+      <div class="progress-track">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+      <div id="progressFailures"></div>
+    </section>
+
+    <section id="staffCard" class="card">
+      <div class="meta-bar">
+        <span id="viewTitle">All Staff</span>
+        <span id="recordCount">0 records</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead id="staffTableHead"></thead>
+          <tbody id="staffTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="historyCard" class="card hidden">
+      <div class="meta-bar">
+        <strong>Send History (Last 50)</strong>
+        <button class="btn btn-outline btn-sm" onclick="loadSendHistory()">Refresh History</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Month / Year</th>
+              <th>Departments</th>
+              <th>Total</th>
+              <th>Sent</th>
+              <th>Failed</th>
+              <th>Sent By</th>
+              <th>Client IP</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="settingsCard" class="card hidden">
+      <div class="meta-bar">
+        <strong>Email Template Settings</strong>
+        <span style="font-size:12px;">Placeholders: <code>{name}</code>, <code>{month}</code>, <code>{college}</code></span>
+      </div>
+      <textarea id="emailTemplateInput" class="template-textarea" aria-label="Email template"></textarea>
+      <div class="btn-group">
+        <button id="saveTemplateBtn" class="btn" onclick="saveEmailTemplate()">Save Template</button>
+        <button class="btn btn-outline" onclick="loadEmailTemplate()">Reload</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="toastContainer" class="toast-container"></div>
+
+<div id="spinnerOverlay" class="overlay">
+  <div class="spinner-box">
+    <div class="spinner"></div>
+    <span id="spinnerText">Starting bulk payslip dispatch...</span>
+  </div>
+</div>
+
+<div id="confirmModal" class="overlay" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="modal-box">
+    <h3 id="confirmTitle">Confirm Payslip Dispatch</h3>
+    <div id="confirmBody" class="modal-body"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-outline" onclick="closeConfirmModal(false)">Cancel</button>
+      <button type="button" class="btn" onclick="closeConfirmModal(true)">Continue</button>
+    </div>
+  </div>
+</div>
+
+<div id="healthModal" class="overlay" role="dialog" aria-modal="true" aria-labelledby="healthTitle">
+  <div class="modal-box" style="max-width:580px;">
+    <h3 id="healthTitle">System Health</h3>
+    <div id="healthBadges" class="health-badges"></div>
+    <pre id="healthJsonPre" class="health-json">Loading...</pre>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-outline" onclick="loadHealthStatus()">Refresh</button>
+      <button type="button" class="btn" onclick="closeHealthModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December"
+];
+const CURRENCY_TOKENS = ["BASIC", "HRA", "ALLOW", "PF", "TAX", "DEDUCT", "SALARY", "NET", "GROSS"];
+
+let allStaffMaster = [];
+let allRowsInView = [];
+let columns = [];
+let departments = [];
+let teachingDepartments = new Set();
+let selectedDepts = new Set();
+let selectedIds = new Set();
+let activeView = { type: "all", dept: null };
+let pollTimer = null;
+let confirmResolver = null;
+let historyEntries = [];
+let failedReasonsByEmail = new Map();
+let pdfPasswordMode = "off";
+let paidStatusMap = {};
+
+function initTheme() {
+  if (localStorage.getItem("theme") === "dark") {
+    document.body.classList.add("dark");
+  }
+  updateThemeButton();
+}
+
+function toggleTheme() {
+  document.body.classList.toggle("dark");
+  localStorage.setItem("theme", document.body.classList.contains("dark") ? "dark" : "light");
+  updateThemeButton();
+}
+
+function updateThemeButton() {
+  document.getElementById("themeToggle").textContent =
+    document.body.classList.contains("dark") ? "Light Mode" : "Dark Mode";
+}
+
+function initMonthYearPicker() {
+  const now = new Date();
+  const currentMonth = MONTHS[now.getMonth()];
+  const currentYear = now.getFullYear();
+
+  const monthSel = document.getElementById("monthSelect");
+  const yearSel = document.getElementById("yearSelect");
+
+  monthSel.innerHTML = MONTHS.map(m => `<option value="${m}">${m}</option>`).join("");
+  const years = [];
+  for (let y = currentYear - 2; y <= currentYear + 1; y++) {
+    years.push(`<option value="${y}">${y}</option>`);
+  }
+  yearSel.innerHTML = years.join("");
+
+  const saved = localStorage.getItem("payslipMonthYear");
+  if (saved) {
+    const parts = saved.trim().split(/\s+/);
+    if (parts.length === 2 && MONTHS.includes(parts[0]) && [...yearSel.options].some(o => o.value === parts[1])) {
+      monthSel.value = parts[0];
+      yearSel.value = parts[1];
+      return;
+    }
+  }
+  monthSel.value = currentMonth;
+  yearSel.value = String(currentYear);
+  localStorage.setItem("payslipMonthYear", getSelectedMonthYear());
+}
+
+function getSelectedMonthYear() {
+  return document.getElementById("monthSelect").value + " " + document.getElementById("yearSelect").value;
+}
+
+function saveMonthYear() {
+  localStorage.setItem("payslipMonthYear", getSelectedMonthYear());
+  renderTable();
+  loadPaidStatus();
+}
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function showToast(message, type = "success") {
+  const container = document.getElementById("toastContainer");
+  const toast = document.createElement("div");
+  toast.className = "toast " + type;
+  toast.textContent = message;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 4000);
+}
+
+function isCurrencyColumn(colName) {
+  if (!colName) return false;
+  const upper = String(colName).trim().toUpperCase();
+  if (CURRENCY_TOKENS.some(t => upper.includes(t))) return true;
+  return /(^|[^A-Z0-9])DA([^A-Z0-9]|$)/.test(upper);
+}
+
+function formatIndianCurrency(value) {
+  if (value === null || value === undefined) return "\u2014";
+  const cleaned = String(value).replace(/,/g, "").replace(/\u20B9/g, "").trim();
+  if (!cleaned || isNaN(Number(cleaned))) return "\u2014";
+  const num = Number(cleaned);
+  if (!Number.isFinite(num)) return "\u2014";
+  const sign = num < 0 ? "-" : "";
+  const formatted = Math.abs(num).toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+  return sign + "\u20B9" + formatted;
+}
+
+function getRowId(row) {
+  for (const key of ["ID", "STAFF_ID", "EMP_ID", "EMP_NO", "CODE"]) {
+    const match = Object.keys(row).find(k => k.toUpperCase() === key);
+    if (match && row[match]) return row[match];
+  }
+  const firstKey = Object.keys(row)[0];
+  return firstKey ? String(row[firstKey] ?? "") : "";
+}
+
+function getRowDept(row) {
+  for (const key of ["DEPT", "DEPARTMENT", "DEPT_NAME"]) {
+    const match = Object.keys(row).find(k => k.toUpperCase() === key);
+    if (match && row[match]) return String(row[match]).trim();
+  }
+  return "";
+}
+
+function getRowEmail(row) {
+  for (const key of ["EMAIL", "EMAIL_ADDRESS", "E_MAIL", "MAIL", "MAIL_ADDR"]) {
+    const match = Object.keys(row).find(k => k.toUpperCase() === key);
+    if (match && row[match]) return String(row[match]).trim();
+  }
+  const mailKey = Object.keys(row).find(k => k.toUpperCase().includes("MAIL") && row[k]);
+  return mailKey ? String(row[mailKey]).trim() : "";
+}
+
+function getSearchableText(row) {
+  const preferred = [];
+  for (const key of ["NAME", "FULL_NAME", "STAFF_NAME", "EMP_NAME", "CN_NAME", "EMAIL", "EMAIL_ADDRESS", "E_MAIL", "MAIL", "MAIL_ADDR"]) {
+    const match = Object.keys(row).find(k => k.toUpperCase() === key);
+    if (match && row[match]) preferred.push(String(row[match]));
+  }
+  const source = preferred.length > 0 ? preferred : Object.values(row);
+  return source.join(" ").toLowerCase();
+}
+
+async function loadConfigAndDepartments() {
+  try {
+    const [cfgRes, deptRes, staffRes] = await Promise.all([
+      fetch("/api/config"),
+      fetch("/api/staff/departments"),
+      fetch("/api/staff")
+    ]);
+    if (cfgRes.ok) {
+      const cfg = await cfgRes.json();
+      if (cfg.collegeName) {
+        document.getElementById("collegeName").textContent = cfg.collegeName;
+      }
+      teachingDepartments = new Set((cfg.teachingDepartments || []).map(d => String(d).trim().toLowerCase()));
+      pdfPasswordMode = (cfg.pdfPasswordMode || "off").toLowerCase();
+    }
+    if (deptRes.ok) {
+      departments = await deptRes.json();
+      renderDepartmentSidebar();
+      renderDepartmentDropdown();
+    }
+    if (staffRes.ok) {
+      allStaffMaster = await staffRes.json();
+      updateStatCards();
+    }
+  } catch (err) {
+    showToast("Failed to load configuration: " + err.message, "error");
+  }
+}
+
+function updateStatCards() {
+  const total = allStaffMaster.length;
+  let teachingCount = 0;
+  for (const row of allStaffMaster) {
+    const dept = getRowDept(row).toLowerCase();
+    if (dept && teachingDepartments.has(dept)) {
+      teachingCount++;
+    }
+  }
+  document.getElementById("statTotal").textContent = total;
+  document.getElementById("statTeaching").textContent = teachingCount;
+  document.getElementById("statNonTeaching").textContent = total - teachingCount;
+  document.getElementById("statDepartments").textContent = departments.length;
+}
+
+async function loadSendHistory() {
+  try {
+    const res = await fetch("/api/staff/send-history");
+    if (!res.ok) return;
+    historyEntries = await res.json();
+    renderLastSendCard();
+    renderHistoryTable();
+  } catch (err) {
+    showToast("Failed to load send history: " + err.message, "error");
+  }
+}
+
+function renderLastSendCard() {
+  const valEl = document.getElementById("statLastSend");
+  const subEl = document.getElementById("statLastSendSub");
+  if (!historyEntries.length) {
+    valEl.textContent = "\u2014";
+    subEl.textContent = "No sends yet";
+    return;
+  }
+  const latest = historyEntries[0];
+  const dt = new Date(latest.timestamp);
+  const timeText = isNaN(dt.getTime()) ? latest.timestamp : dt.toLocaleString();
+  valEl.textContent = `${latest.sent} sent / ${latest.failed} failed`;
+  subEl.textContent = timeText;
+}
+
+function renderHistoryTable() {
+  const tbody = document.getElementById("historyTableBody");
+  if (!historyEntries.length) {
+    tbody.innerHTML = '<tr><td colspan="9" style="padding:18px;color:var(--muted);">No bulk payslip sends recorded yet.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = historyEntries.map((entry, idx) => {
+    const dt = new Date(entry.timestamp);
+    const timeText = isNaN(dt.getTime()) ? entry.timestamp : dt.toLocaleString();
+    const depts = Array.isArray(entry.departments) && entry.departments.length
+      ? entry.departments.join(", ")
+      : "ALL STAFF";
+    const retryBtn = Array.isArray(entry.failedEmails) && entry.failedEmails.length > 0
+      ? `<button class="btn btn-sm" onclick="retryFailed(${idx})">Retry failed</button>`
+      : '<span style="color:var(--muted);">—</span>';
+    return `<tr>
+      <td>${escapeHtml(timeText)}</td>
+      <td>${escapeHtml(entry.monthYear)}</td>
+      <td>${escapeHtml(depts)}</td>
+      <td>${entry.total}</td>
+      <td>${entry.sent}</td>
+      <td>${entry.failed}</td>
+      <td>${escapeHtml(entry.sentBy || "admin")}</td>
+      <td>${escapeHtml(entry.clientIp || "unknown")}</td>
+      <td>${retryBtn}</td>
+    </tr>`;
+  }).join("");
+}
+
+function isDeptPaid(dept) {
+  if (!dept || !paidStatusMap) return false;
+  const match = Object.keys(paidStatusMap).find(k => k.toLowerCase() === dept.toLowerCase());
+  return Boolean(match && paidStatusMap[match] && paidStatusMap[match].paid);
+}
+
+async function loadPaidStatus() {
+  const monthYear = getSelectedMonthYear();
+  try {
+    const res = await fetch(`/api/staff/paid-status?monthYear=${encodeURIComponent(monthYear)}`);
+    if (res.ok) {
+      paidStatusMap = await res.json();
+    }
+  } catch (err) {
+    showToast("Failed to load paid status: " + err.message, "error");
+  }
+  renderDepartmentSidebar();
+  renderPaidStatCard();
+}
+
+function renderPaidStatCard() {
+  const monthYear = getSelectedMonthYear();
+  const totalDepts = departments.length;
+  let paidCount = 0;
+  for (const dept of departments) {
+    if (isDeptPaid(dept)) paidCount++;
+  }
+  document.getElementById("statPaidPeriod").textContent = monthYear;
+  document.getElementById("statPaidDepts").textContent = `${paidCount}/${totalDepts} departments paid`;
+  document.getElementById("statPaidSub").textContent = `${monthYear} \u2014 ${paidCount}/${totalDepts} departments paid`;
+}
+
+async function toggleDepartmentPaid(event, dept) {
+  event.stopPropagation();
+  const monthYear = getSelectedMonthYear();
+  const nextPaid = !isDeptPaid(dept);
+  try {
+    const res = await adminPostFetch("/api/staff/mark-paid", {
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ monthYear, departments: [dept], paid: nextPaid })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showToast(data.message || "Failed to update paid status.", "error");
+      return;
+    }
+    paidStatusMap = data.status || {};
+    renderDepartmentSidebar();
+    renderPaidStatCard();
+    showToast(`${dept} marked ${nextPaid ? "paid" : "unpaid"} for ${monthYear}.`, "success");
+  } catch (err) {
+    showToast("Error: " + err.message, "error");
+  }
+}
+
+function renderDepartmentSidebar() {
+  const container = document.getElementById("deptNavList");
+  if (!departments.length) {
+    container.innerHTML = '<div class="nav-text" style="padding:8px 12px;font-size:12px;color:var(--muted);">No DEPT column found</div>';
+    return;
+  }
+  const shortMonth = document.getElementById("monthSelect").value.slice(0, 3);
+  container.innerHTML = departments.map(dept => {
+    const paid = isDeptPaid(dept);
+    const badgeIcon = paid ? "\u2705" : "\u23F3";
+    const badgeClass = paid ? "paid-badge paid" : "paid-badge";
+    const escapedDept = escapeHtml(dept).replace(/'/g, "\\'");
+    const activeCls = (activeView.type === "dept" && activeView.dept === dept) ? " active" : "";
+    return `<button class="nav-item${activeCls}" data-view="dept" data-dept="${escapeHtml(dept)}" onclick="selectView('dept', '${escapedDept}', this)" title="${escapeHtml(dept)}">
+      <span class="nav-icon">&#127970;</span>
+      <span class="nav-text">${escapeHtml(dept)}</span>
+      <span class="${badgeClass}" onclick="toggleDepartmentPaid(event, '${escapedDept}')" title="Toggle paid status for ${escapeHtml(shortMonth)}">${badgeIcon} ${escapeHtml(shortMonth)}</span>
+    </button>`;
+  }).join("");
+}
+
+function renderDepartmentDropdown() {
+  const menu = document.getElementById("deptMenu");
+  if (!departments.length) {
+    menu.innerHTML = '<div style="padding:8px;font-size:13px;color:var(--muted);">No departments available</div>';
+    return;
+  }
+  menu.innerHTML = departments.map(dept => {
+    const checked = selectedDepts.has(dept) ? "checked" : "";
+    return `<label class="dept-option">
+      <input type="checkbox" value="${escapeHtml(dept)}" ${checked} onchange="toggleDeptSelection(this.value, this.checked)">
+      <span>${escapeHtml(dept)}</span>
+    </label>`;
+  }).join("");
+}
+
+function toggleDeptMenu() {
+  document.getElementById("deptMenu").classList.toggle("open");
+}
+
+function toggleDeptSelection(dept, checked) {
+  if (checked) selectedDepts.add(dept);
+  else selectedDepts.delete(dept);
+
+  document.getElementById("deptTriggerLabel").textContent = selectedDepts.size > 0
+    ? `Departments (${selectedDepts.size} selected)`
+    : "Filter / Bulk Departments (All)";
+  renderTable();
+}
+
+document.addEventListener("click", (e) => {
+  const dropdown = document.getElementById("deptDropdown");
+  if (dropdown && !dropdown.contains(e.target)) {
+    document.getElementById("deptMenu").classList.remove("open");
+  }
+});
+
+async function selectView(type, dept, btn) {
+  activeView = { type, dept };
+  document.querySelectorAll(".sidebar .nav-item").forEach(el => el.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+
+  const isHistory = type === "history";
+  const isSettings = type === "settings";
+  document.getElementById("controlsCard").classList.toggle("hidden", isHistory || isSettings);
+  document.getElementById("staffCard").classList.toggle("hidden", isHistory || isSettings);
+  document.getElementById("historyCard").classList.toggle("hidden", !isHistory);
+  document.getElementById("settingsCard").classList.toggle("hidden", !isSettings);
+
+  if (isHistory) {
+    await loadSendHistory();
+    return;
+  }
+  if (isSettings) {
+    await loadEmailTemplate();
+    return;
+  }
+
+  let url = "/api/staff";
+  let title = "All Staff";
+  if (type === "teaching") {
+    url = "/api/staff/teaching";
+    title = "Teaching Staff";
+  } else if (type === "non-teaching") {
+    url = "/api/staff/non-teaching";
+    title = "Non-Teaching Staff";
+  } else if (type === "dept" && dept) {
+    url = "/api/staff/department/" + encodeURIComponent(dept);
+    title = "Department: " + dept;
+  }
+  document.getElementById("viewTitle").textContent = title;
+  await fetchStaffRows(url);
+}
+
+async function fetchStaffRows(url) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    allRowsInView = await res.json();
+    columns = allRowsInView.length > 0 ? Object.keys(allRowsInView[0]) : [];
+    selectedIds.clear();
+    renderTable();
+  } catch (err) {
+    showToast("Failed to load staff records: " + err.message, "error");
+  }
+}
+
+function getFilteredRows() {
+  const query = document.getElementById("searchBox").value.trim().toLowerCase();
+  return allRowsInView.filter(row => {
+    if (selectedDepts.size > 0) {
+      const dept = getRowDept(row);
+      if (!selectedDepts.has(dept)) return false;
+    }
+    if (query && !getSearchableText(row).includes(query)) {
+      return false;
+    }
+    return true;
+  });
+}
+
+function renderTable() {
+  const rows = getFilteredRows();
+  const thead = document.getElementById("staffTableHead");
+  const tbody = document.getElementById("staffTableBody");
+  document.getElementById("recordCount").textContent = `${rows.length} record${rows.length === 1 ? "" : "s"}`;
+
+  if (!rows.length) {
+    thead.innerHTML = "";
+    tbody.innerHTML = '<tr><td style="padding:18px;color:var(--muted);">No matching staff records found.</td></tr>';
+    return;
+  }
+
+  const monthParam = encodeURIComponent(getSelectedMonthYear());
+  const allChecked = rows.length > 0 && rows.every(r => selectedIds.has(getRowId(r)));
+  thead.innerHTML = `<tr>
+    <th><input type="checkbox" ${allChecked ? "checked" : ""} onchange="toggleSelectAll(this.checked)" aria-label="Select all"></th>
+    ${columns.map(c => `<th>${escapeHtml(c)}</th>`).join("")}
+    <th>Actions</th>
+  </tr>`;
+
+  document.getElementById("clearHighlightsBtn").classList.toggle("hidden", failedReasonsByEmail.size === 0);
+
+  tbody.innerHTML = rows.map(row => {
+    const id = getRowId(row);
+    const emailKey = getRowEmail(row).toLowerCase();
+    const failReason = emailKey ? failedReasonsByEmail.get(emailKey) : null;
+    const rowClass = failReason ? ' class="row-failed"' : "";
+    const failIcon = failReason
+      ? `<span class="fail-badge" title="${escapeHtml(failReason)}">&#9888;</span>`
+      : "";
+    const checked = selectedIds.has(id) ? "checked" : "";
+    const encodedId = encodeURIComponent(id);
+    const cells = columns.map(c => {
+      const raw = row[c] ?? "";
+      const display = isCurrencyColumn(c) ? formatIndianCurrency(raw) : raw;
+      return `<td>${escapeHtml(display)}</td>`;
+    }).join("");
+    const lockIcon = pdfPasswordMode !== "off" ? ` <span title="Password protected (${escapeHtml(pdfPasswordMode)})">&#128274;</span>` : "";
+    return `<tr${rowClass}>
+      <td><input type="checkbox" ${checked} onchange="toggleRowSelection('${escapeHtml(id).replace(/'/g, "\\'")}', this.checked)">${failIcon}</td>
+      ${cells}
+      <td>
+        <a class="btn btn-outline btn-sm" target="_blank" href="/api/staff/${encodedId}/pdf?monthYear=${monthParam}">Preview${lockIcon}</a>
+        <button class="btn btn-sm" onclick="sendSinglePayslip('${encodedId}')">Send Payslip${lockIcon}</button>
+      </td>
+    </tr>`;
+  }).join("");
+}
+
+function toggleSelectAll(checked) {
+  for (const row of getFilteredRows()) {
+    const id = getRowId(row);
+    if (checked) selectedIds.add(id);
+    else selectedIds.delete(id);
+  }
+  renderTable();
+}
+
+function toggleRowSelection(id, checked) {
+  if (checked) selectedIds.add(id);
+  else selectedIds.delete(id);
+}
+
+async function adminPostFetch(url, options = {}) {
+  let pwd = sessionStorage.getItem("adminPassword");
+  if (!pwd) {
+    pwd = window.prompt("Enter admin password:");
+    if (pwd === null) {
+      throw new Error("Admin password prompt cancelled.");
+    }
+    sessionStorage.setItem("adminPassword", pwd);
+  }
+  const makeHeaders = (pass) => Object.assign({}, options.headers || {}, { "X-Admin-Password": pass });
+  let res = await fetch(url, Object.assign({}, options, { method: "POST", headers: makeHeaders(pwd) }));
+  if (res.status === 401) {
+    sessionStorage.removeItem("adminPassword");
+    const retryPwd = window.prompt("Invalid admin password. Enter admin password:");
+    if (retryPwd !== null) {
+      sessionStorage.setItem("adminPassword", retryPwd);
+      res = await fetch(url, Object.assign({}, options, { method: "POST", headers: makeHeaders(retryPwd) }));
+      if (res.status === 401) {
+        sessionStorage.removeItem("adminPassword");
+      }
+    }
+  }
+  return res;
+}
+
+async function sendSinglePayslip(encodedId) {
+  const monthYear = getSelectedMonthYear();
+  try {
+    const res = await adminPostFetch(`/api/staff/${encodedId}/send-pdf?monthYear=${encodeURIComponent(monthYear)}`, {
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ monthYear })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      showToast(data.message || "Payslip sent successfully.", "success");
+    } else {
+      showToast(data.message || "Failed to send payslip.", "error");
+    }
+  } catch (err) {
+    showToast("Error: " + err.message, "error");
+  }
+}
+
+function openConfirmModal(monthYear, targetLabel, count) {
+  const lockWarning = pdfPasswordMode !== "off"
+    ? `\n\n\uD83D\uDD12 Note: PDF password protection is active (${pdfPasswordMode}). Staff missing required data will be skipped.`
+    : "";
+  document.getElementById("confirmBody").textContent =
+    `You are about to email payslips for ${monthYear} to:\n- ${targetLabel}\nTotal recipients: ${count}${lockWarning}\n\nContinue?`;
+  document.getElementById("confirmModal").classList.add("active");
+  return new Promise(resolve => {
+    confirmResolver = resolve;
+  });
+}
+
+function closeConfirmModal(confirmed) {
+  document.getElementById("confirmModal").classList.remove("active");
+  if (confirmResolver) {
+    confirmResolver(confirmed);
+    confirmResolver = null;
+  }
+}
+
+function resolveCurrentDeptLabel() {
+  if (selectedDepts.size > 0) return Array.from(selectedDepts).join(", ");
+  if (activeView.type === "dept" && activeView.dept) return activeView.dept;
+  if (activeView.type === "teaching") return "Teaching Staff";
+  if (activeView.type === "non-teaching") return "Non-Teaching Staff";
+  return "ALL STAFF";
+}
+
+async function sendSelectedPayslips() {
+  const filteredRows = getFilteredRows();
+  const filteredIds = new Set(filteredRows.map(getRowId));
+  const ids = Array.from(selectedIds).filter(id => filteredIds.has(id));
+  if (ids.length === 0) {
+    showToast("Select at least one staff member first.", "error");
+    return;
+  }
+  const monthYear = getSelectedMonthYear();
+  const ok = await openConfirmModal(monthYear, resolveCurrentDeptLabel(), ids.length);
+  if (!ok) return;
+
+  const departmentsPayload = selectedDepts.size > 0
+    ? Array.from(selectedDepts)
+    : (activeView.type === "dept" && activeView.dept ? [activeView.dept] : []);
+  await startBulkJob({ ids, departments: departmentsPayload, monthYear }, monthYear);
+}
+
+async function sendAllInViewPayslips() {
+  const visibleRows = getFilteredRows();
+  if (visibleRows.length === 0) {
+    showToast("No staff records in current view.", "error");
+    return;
+  }
+  const monthYear = getSelectedMonthYear();
+  const ok = await openConfirmModal(monthYear, resolveCurrentDeptLabel(), visibleRows.length);
+  if (!ok) return;
+
+  if (selectedDepts.size > 0 && activeView.type === "all" && !document.getElementById("searchBox").value.trim()) {
+    await startBulkJob({ departments: Array.from(selectedDepts), monthYear }, monthYear);
+    return;
+  }
+  const ids = visibleRows.map(getRowId).filter(Boolean);
+  const departmentsPayload = selectedDepts.size > 0
+    ? Array.from(selectedDepts)
+    : (activeView.type === "dept" && activeView.dept ? [activeView.dept] : []);
+  await startBulkJob({ ids, departments: departmentsPayload, monthYear }, monthYear);
+}
+
+async function downloadZipPayslips() {
+  const filteredRows = getFilteredRows();
+  if (filteredRows.length === 0) {
+    showToast("No staff records in current view.", "error");
+    return;
+  }
+  const monthYear = getSelectedMonthYear();
+  const filteredIds = new Set(filteredRows.map(getRowId));
+  const checkedIds = Array.from(selectedIds).filter(id => filteredIds.has(id));
+  const ids = checkedIds.length > 0 ? checkedIds : filteredRows.map(getRowId).filter(Boolean);
+  const departmentsPayload = checkedIds.length === 0 && selectedDepts.size > 0
+    ? Array.from(selectedDepts)
+    : [];
+
+  const btn = document.getElementById("downloadZipBtn");
+  btn.disabled = true;
+  try {
+    const res = await adminPostFetch(`/api/staff/payslips/zip?monthYear=${encodeURIComponent(monthYear)}`, {
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids, departments: departmentsPayload, monthYear })
+    });
+    if (!res.ok) {
+      let msg = "Failed to download ZIP (HTTP " + res.status + ")";
+      try {
+        const errData = await res.json();
+        if (errData && errData.message) msg = errData.message;
+      } catch (_) {}
+      showToast(msg, "error");
+      return;
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Payslips_${monthYear.replace(/\s+/g, "_")}.zip`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast(`Downloaded ZIP with ${ids.length} payslip(s).`, "success");
+  } catch (err) {
+    showToast("ZIP download failed: " + err.message, "error");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function clearFailureHighlights() {
+  failedReasonsByEmail.clear();
+  renderTable();
+}
+
+async function retryFailed(historyIndex) {
+  const entry = historyEntries[historyIndex];
+  if (!entry || !Array.isArray(entry.failedEmails) || entry.failedEmails.length === 0) {
+    return;
+  }
+  const monthYear = entry.monthYear || getSelectedMonthYear();
+  const ok = await openConfirmModal(monthYear, `Retry failed (${entry.failedEmails.length})`, entry.failedEmails.length);
+  if (!ok) return;
+  await startBulkJob({ emails: entry.failedEmails, monthYear }, monthYear);
+}
+
+async function startBulkJob(payload, monthYear) {
+  const overlay = document.getElementById("spinnerOverlay");
+  const progressCard = document.getElementById("progressCard");
+  const progressTitle = document.getElementById("progressTitle");
+  const progressCounts = document.getElementById("progressCounts");
+  const progressFill = document.getElementById("progressFill");
+  const progressFailures = document.getElementById("progressFailures");
+
+  overlay.classList.add("active");
+  progressFailures.innerHTML = "";
+
+  try {
+    const res = await adminPostFetch(`/api/staff/send-payslip-bulk?monthYear=${encodeURIComponent(monthYear)}`, {
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      overlay.classList.remove("active");
+      showToast(data.message || "Could not start bulk job.", "error");
+      return;
+    }
+
+    progressCard.classList.add("active");
+    progressTitle.textContent = `Bulk Payslip Job Running (${monthYear})...`;
+    progressCounts.textContent = `0 / ${data.total} (0 sent, 0 failed)`;
+    progressFill.style.width = "0%";
+
+    pollJobStatus(data.jobId);
+  } catch (err) {
+    overlay.classList.remove("active");
+    showToast("Error starting bulk job: " + err.message, "error");
+  }
+}
+
+function pollJobStatus(jobId) {
+  if (pollTimer) clearInterval(pollTimer);
+
+  const check = async () => {
+    try {
+      const res = await fetch("/api/staff/job/" + encodeURIComponent(jobId) + "/status");
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const st = await res.json();
+
+      const processed = st.sent + st.failed;
+      const pct = st.total > 0 ? Math.round((processed / st.total) * 100) : 100;
+      document.getElementById("progressFill").style.width = pct + "%";
+      document.getElementById("progressCounts").textContent =
+        `${processed} / ${st.total} (${st.sent} sent, ${st.failed} failed)`;
+
+      if (Array.isArray(st.failures) && st.failures.length > 0) {
+        document.getElementById("progressFailures").innerHTML =
+          '<ul class="failure-list">' + st.failures.map(f => `<li>${escapeHtml(f)}</li>`).join("") + "</ul>";
+      }
+
+      if (st.done) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+        document.getElementById("spinnerOverlay").classList.remove("active");
+        document.getElementById("progressTitle").textContent = "Bulk Payslip Job Complete";
+        failedReasonsByEmail.clear();
+        if (st.failureDetails && typeof st.failureDetails === "object") {
+          for (const [email, reason] of Object.entries(st.failureDetails)) {
+            failedReasonsByEmail.set(email.toLowerCase(), reason);
+          }
+        }
+        renderTable();
+        await loadSendHistory();
+        await loadPaidStatus();
+        if (st.failed > 0) {
+          showToast(`Bulk job finished: ${st.sent} sent, ${st.failed} failed.`, "error");
+        } else {
+          showToast(`Successfully sent ${st.sent} payslip(s).`, "success");
+        }
+      }
+    } catch (err) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+      document.getElementById("spinnerOverlay").classList.remove("active");
+      showToast("Error polling job status: " + err.message, "error");
+    }
+  };
+
+  check();
+  pollTimer = setInterval(check, 1000);
+}
+
+async function loadEmailTemplate() {
+  try {
+    const res = await fetch("/api/config/email-template");
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    document.getElementById("emailTemplateInput").value = data.template || "";
+  } catch (err) {
+    showToast("Failed to load email template: " + err.message, "error");
+  }
+}
+
+async function saveEmailTemplate() {
+  const template = document.getElementById("emailTemplateInput").value;
+  if (!template.trim()) {
+    showToast("Email template cannot be empty.", "error");
+    return;
+  }
+  try {
+    const res = await adminPostFetch("/api/config/email-template", {
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ template })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      showToast(data.message || "Email template saved.", "success");
+    } else {
+      showToast(data.message || "Failed to save email template.", "error");
+    }
+  } catch (err) {
+    showToast("Error: " + err.message, "error");
+  }
+}
+
+async function loadHealthStatus() {
+  const dot = document.getElementById("healthDot");
+  const badges = document.getElementById("healthBadges");
+  const pre = document.getElementById("healthJsonPre");
+  try {
+    const res = await fetch("/api/health");
+    const data = await res.json();
+    const dbfOk = Boolean(data.dbfDir && data.dbfDir.reachable && data.dbfDir.tableFound);
+    const smtpOk = Boolean(data.smtp && data.smtp.reachable);
+    const tplOk = Boolean(data.payslip && data.payslip.templateLoaded);
+    const allOk = dbfOk && smtpOk && tplOk;
+
+    dot.className = "health-dot " + (allOk ? "ok" : "err");
+    badges.innerHTML = [
+      `<span class="health-pill ${data.dbfDir && data.dbfDir.reachable ? "ok" : "err"}">dbfDir.reachable: ${Boolean(data.dbfDir && data.dbfDir.reachable)}</span>`,
+      `<span class="health-pill ${data.dbfDir && data.dbfDir.tableFound ? "ok" : "err"}">tableFound: ${Boolean(data.dbfDir && data.dbfDir.tableFound)}</span>`,
+      `<span class="health-pill ${smtpOk ? "ok" : "err"}">smtp.reachable: ${smtpOk}</span>`,
+      `<span class="health-pill ${tplOk ? "ok" : "err"}">templateLoaded: ${tplOk}</span>`
+    ].join("");
+    pre.textContent = JSON.stringify(data, null, 2);
+  } catch (err) {
+    dot.className = "health-dot err";
+    badges.innerHTML = '<span class="health-pill err">Health check failed</span>';
+    pre.textContent = err.message;
+  }
+}
+
+async function openHealthModal() {
+  document.getElementById("healthModal").classList.add("active");
+  await loadHealthStatus();
+}
+
+function closeHealthModal() {
+  document.getElementById("healthModal").classList.remove("active");
+}
+
+async function refreshAll() {
+  await loadConfigAndDepartments();
+  await loadPaidStatus();
+  await loadSendHistory();
+  await loadHealthStatus();
+  await selectView(activeView.type, activeView.dept, document.querySelector(".sidebar .nav-item.active"));
+}
+
+initTheme();
+initMonthYearPicker();
+refreshAll();
+</script>
+</body>
+</html>
